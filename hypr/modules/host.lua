@@ -101,7 +101,7 @@ local PRESETS = {
               cm       = "auto" },
 
             { output   = "HDMI-A-1",
-              mode     = "1920x1080@60",
+              mode     = "2560x1440@60",
               position = "1920x0",
               scale    = "1",
               disabled  = false },

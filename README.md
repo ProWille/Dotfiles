@@ -371,8 +371,8 @@ Two presets ship out of the box:
 
 | Preset | Monitors | Workspaces |
 |--------|----------|------------|
-| **pc** | DP-3 (2560x1440@180), DP-2 (1920x1080@144), HDMI-A-1 | 1–5 → DP-3, 6 → DP-2, 7 → HDMI-A-1 |
-| **laptop** | eDP-1 (1920x1080@60), HDMI-A-1 | 1–5 → eDP-1, 6 → HDMI-A-1 |
+| **pc** | DP-3 (2560x1440@180), DP-2 (1920x1080@144), HDMI-A-1 (1920x1080@60) | 1–8 → DP-3, 9 → DP-2, 10 → HDMI-A-1 |
+| **laptop** | eDP-1 (1920x1080@60), HDMI-A-1 (2560x1440@60) | 1–9 → eDP-1, 10 → HDMI-A-1 |
 
 To add your own machine:
 
