@@ -2,9 +2,11 @@
 # brightness-target.sh <up|down>
 #
 # Set monitor brightness on whichever output is currently focused, falling back
-# to the main monitor when that output has no brightness control -- e.g. the TV
-# on HDMI-A-1 has DDC/CI disabled, which makes a bare "noctalia msg brightness-up"
-# fail with "current output has no brightness control".
+# to the main monitor when that output has no brightness control -- e.g. the PC's
+# TV on HDMI-A-1 has DDC/CI disabled, which makes a bare
+# "noctalia msg brightness-up" fail with "current output has no brightness
+# control". The laptop's external HDMI-A-1 is DDC-capable, so it is driven
+# directly whenever it is focused.
 #
 # No step argument: noctalia's brightness-[up|down] ignores it (step=1 drops a
 # panel at 70 down to 5) and always applies its own coarse step. Passing one
@@ -31,7 +33,9 @@ case "$ACTION" in
     ;;
 esac
 
-focused="$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name')"
+# Plain-text hyprctl: avoids a jq dependency that silently disabled the focused
+# path (and therefore the laptop's external monitor) when jq was absent.
+focused="$(hyprctl activeworkspace 2>/dev/null | sed -n 's/^workspace .* on monitor \(.*\):$/\1/p')"
 
 # Output is fully suppressed: when the focused output is the TV this attempt is
 # EXPECTED to fail, and noctalia reports that on stdout, not stderr -- so stderr

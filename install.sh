@@ -140,11 +140,9 @@ if [ "$DO_DEPS" = true ]; then
   #   it must be a hard requirement.
   # hyprqt6engine-git: no longer backs QT_QPA_PLATFORMTHEME (qt6ct-kde does);
   #   retained pending cleanup.
-  # jq: parses `hyprctl monitors -j` in scripts/brightness-target.sh; missing
-  #   it silently degrades the wrapper to always-fallback.
   REQUIRED=(hyprland noctalia kitty hyprlauncher dolphin firefox easyeffects
             xorg-xrandr playerctl hyprpolkitagent zsh eza fastfetch git
-            ddcutil qt6ct-kde jq hyprqt6engine-git network-manager-applet)
+            ddcutil qt6ct-kde hyprqt6engine-git network-manager-applet)
   if [ "$DO_NVIDIA" = true ]; then
     REQUIRED+=(nvidia-utils)
   fi

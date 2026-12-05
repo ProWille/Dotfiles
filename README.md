@@ -461,10 +461,13 @@ the real `ddcutil` and `noctalia` binaries. Run it from anywhere:
 
 The DDC fallback target is per host: `scripts/brightness-target.sh` reads the
 machine marker `~/.config/machine` (written by `install.sh`; `laptop` →
-`eDP-1`, `pc` → `DP-3`), and the test derives the same value. `HDMI-A-1` is the
-permanently DDC-less output on both hosts. On hardware where the fallback panel
-is unreachable over DDC the brightness assertions report `SKIP` rather than a
-misleading pass or fail, though the argument-validation tests still run.
+`eDP-1`, `pc` → `DP-3`), and the test derives the same value. The wrapper reads
+the focused output from `hyprctl activeworkspace`, so it needs no `jq`. To
+exercise the fallback, the test forces focus to an output the wrapper cannot
+drive: `HDMI-A-1` on the PC (its TV has no DDC/CI) and a nonexistent connector
+on the laptop (whose `HDMI-A-1` is DDC-capable). On hardware where the fallback
+panel is unreachable over DDC the brightness assertions report `SKIP` rather
+than a misleading pass or fail, though the argument-validation tests still run.
 
 `ddcutil` is an unreliable oracle on this panel — a write sometimes fails to
 land inside the read window — so a "did not dim" assertion is retried a few

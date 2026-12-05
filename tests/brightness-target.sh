@@ -4,7 +4,7 @@
 # Real wrapper, real ddcutil/brightnessctl, real noctalia. Noctalia's Lua bridge
 # breaks every `hyprctl dispatch` on this machine (it rejects unquoted args), so
 # focus cannot be moved from a script. The only shim is therefore
-# `hyprctl monitors -j`, made to report a chosen output as focused -- the
+# `hyprctl activeworkspace`, made to report a chosen output as focused -- the
 # wrapper's one input we cannot otherwise control. Everything downstream of that
 # is the real code path.
 #
@@ -24,20 +24,22 @@
 #                 not support DDC/CI"), so the oracle is the sysfs backlight via
 #                 brightnessctl (udev/polkit; a bare sysfs write needs root).
 #
-# DDC_DEAD names this machine's permanently DDC-less output (the TV). On
-# hardware where neither oracle can reach the fallback panel the brightness
-# assertions report SKIP rather than a misleading PASS or FAIL; the
-# usage/argument tests still run.
+# DDC_DEAD names an output the wrapper cannot drive, so forcing focus there
+# exercises the fallback path. On the PC that is the DDC-less TV on HDMI-A-1;
+# on the laptop HDMI-A-1 is DDC-capable, so use a connector that does not exist
+# (noctalia rejects it) -- the only remaining failure mode when eDP-1 is the
+# fallback panel. On hardware where neither oracle can reach the fallback panel
+# the brightness assertions report SKIP rather than a misleading PASS or FAIL;
+# the usage/argument tests still run.
 #
 # usage: tests/brightness-target.sh [path-to-wrapper]
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRIPT="${1:-$REPO_ROOT/scripts/brightness-target.sh}"
 case "$(cat "$HOME/.config/machine" 2>/dev/null)" in
-  laptop) FALLBACK_NAME="eDP-1" ;;
-  *)      FALLBACK_NAME="DP-3" ;;
+  laptop) FALLBACK_NAME="eDP-1"; DDC_DEAD="DP-9" ;;
+  *)      FALLBACK_NAME="DP-3";  DDC_DEAD="HDMI-A-1" ;;
 esac
-DDC_DEAD="HDMI-A-1"        # TV, permanently without DDC/CI
 
 pass=0; fail=0; skip=0
 ok()    { printf '  PASS  %s\n' "$1"; pass=$((pass + 1)); }
@@ -63,15 +65,8 @@ SHIM="$(mktemp -d)"
 trap 'rm -rf "$SHIM"' EXIT
 cat > "$SHIM/hyprctl" <<'SHIMEOF'
 #!/usr/bin/env bash
-if [ "${1:-}" = "monitors" ] && [ "${2:-}" = "-j" ] && [ -n "${FORCE_FOCUSED:-}" ]; then
-  /usr/bin/hyprctl monitors -j | python3 -c "
-import json, os, sys
-want = os.environ['FORCE_FOCUSED']
-ms = json.load(sys.stdin)
-for m in ms:
-    m['focused'] = (m['name'] == want)
-print(json.dumps(ms))
-"
+if [ "${1:-}" = "activeworkspace" ] && [ -n "${FORCE_FOCUSED:-}" ]; then
+  printf 'workspace 1 (1) on monitor %s:\n' "$FORCE_FOCUSED"
   exit 0
 fi
 exec /usr/bin/hyprctl "$@"
@@ -180,7 +175,35 @@ else
 fi
 
 echo
-echo "== 3. FALLS BACK to $FALLBACK_NAME when focus is on a DDC-less output ($DDC_DEAD)"
+echo "== 2b. drives a DDC-capable external monitor directly (HDMI-A-1)"
+IDX_EXT="$(ddc_index HDMI-A-1 || true)"
+if [ ! -x "$SCRIPT" ]; then bad "skipped - no executable wrapper"
+elif [ -z "$IDX_EXT" ] || [ "$FALLBACK_NAME" = "HDMI-A-1" ]; then
+  skipit "HDMI-A-1 is not a DDC-capable secondary output on this host"
+else
+  ORIG_EXT="$(read_vcp "$IDX_EXT")"
+  ext_ok=0
+  for _ in 1 2 3 4; do
+    ddcutil --display "$IDX_EXT" setvcp 10 60 >/dev/null 2>&1; sleep 0.4
+    b="$(read_vcp "$IDX_EXT")"
+    out="$(FORCE_FOCUSED=HDMI-A-1 PATH="$SHIM:$PATH" "$SCRIPT" down 2>&1)"; rc=$?
+    sleep 0.6; a="$(read_vcp "$IDX_EXT")"
+    if [ "$rc" -eq 0 ] && [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ]; then
+      ok "focused HDMI-A-1 dimmed: $b -> $a"
+      case "$out" in
+        *error*) bad "error text leaked: $out" ;;
+        *)       ok "no error text leaked (got: ${out:-<empty>})" ;;
+      esac
+      ext_ok=1; break
+    fi
+    sleep 0.3
+  done
+  [ "$ext_ok" -eq 1 ] || bad "HDMI-A-1 never dimmed (last read: ${a:-n/a}, exit ${rc:-?})"
+  [ -n "$ORIG_EXT" ] && ddcutil --display "$IDX_EXT" setvcp 10 "$ORIG_EXT" >/dev/null 2>&1
+fi
+
+echo
+echo "== 3. FALLS BACK to $FALLBACK_NAME when focus is on an uncontrollable output ($DDC_DEAD)"
 if [ ! -x "$SCRIPT" ]; then bad "skipped - no executable wrapper"
 elif [ "$ORACLE" = "none" ]; then bad "skipped - no reachable brightness oracle for $FALLBACK_NAME"
 else
