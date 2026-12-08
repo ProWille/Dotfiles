@@ -78,6 +78,8 @@ falls back to a default cursor — everything still works.
 | Package | Purpose |
 |---------|---------|
 | `hyprpolkitagent` | Polkit UI |
+| `vulkan-radeon`, `libva-mesa-driver` (installed automatically on AMD systems) | AMD GPUs |
+| `vulkan-intel`, `intel-media-driver` (installed automatically on Intel systems) | Intel GPUs (Gen8+; older ones need `libva-intel-driver`) |
 | `nvidia-utils` (installed automatically on NVIDIA systems) | NVIDIA GPUs |
 
 ## Setup
@@ -102,9 +104,11 @@ The installer:
    (`paru` or `yay` if present, otherwise `pacman`);
 2. detects whether this is a laptop or a desktop from the display hardware
    (any `eDP-*` / `LVDS-*` connector => laptop) and writes `~/.config/machine`;
-3. detects NVIDIA GPUs via `lspci` and, if found, uncomments the NVIDIA env
-   vars in the deployed `hypr/modules/env.lua` and adds `nvidia-utils` to the
-   dependency check (override with `--nvidia` / `--no-nvidia`);
+3. detects display-class GPUs via `lspci` and adds the matching packages
+   (NVIDIA: `nvidia-utils`, plus it uncomments the NVIDIA env vars in the
+   deployed `hypr/modules/env.lua`; AMD: `vulkan-radeon` + `libva-mesa-driver`;
+   Intel: `vulkan-intel` + `intel-media-driver`). Only NVIDIA needs env vars —
+   AMD and Intel are mesa and auto-detect;
 4. backs up any existing target files to `.bak-<timestamp>` and deploys the
    configs;
 5. sets up the shell stack if missing: clones Oh My Zsh to `~/.oh-my-zsh`
@@ -119,8 +123,6 @@ Flags:
 |------|--------|
 | `--dry-run` | print what would happen without changing anything |
 | `--no-backup` | overwrite existing files without backing them up |
-| `--no-nvidia` | skip NVIDIA env vars even if an NVIDIA GPU is detected |
-| `--nvidia` | uncomment NVIDIA env vars even on a non-NVIDIA machine |
 | `--skip-deps` | don't check or install packages |
 | `--with-gitconfig` | also deploy `~/.gitconfig` |
 | `--openrgb-startup=NAME` | apply OpenRGB profile NAME at session start (default: `Zones` on desktops, disabled on laptops) |
@@ -483,9 +485,11 @@ decrease *and* a clean exit *and* no leaked error text.
   font family in `noctalia/config.toml` (under
   `[lockscreen_widgets.widget.clock_*]`); a missing family falls back to
   `sans-serif`, so nothing breaks.
-- The NVIDIA env vars in `hypr/modules/env.lua` are commented out by
-  default; `install.sh` uncomments them automatically when it detects an
-  NVIDIA GPU (see the `--nvidia` / `--no-nvidia` flags).
+- The NVIDIA env vars in `hypr/modules/env.lua` are commented out by default;
+  `install.sh` uncomments them when it finds an NVIDIA display device. AMD
+  (`radeonsi`) and Intel (`iris`/`iHD`) are mesa and need no env vars. After
+  a GPU swap, re-run `install.sh` — it redeploys `env.lua` and installs the
+  matching packages.
 - Session startup extras — OpenRGB and EasyEffects — are launched from
   `~/.local/bin/startup.sh`, which Noctalia runs once via its `started` hook
   (`[hooks]` in `noctalia/config.toml`). On desktops, OpenRGB starts with its

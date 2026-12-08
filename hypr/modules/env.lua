@@ -31,7 +31,8 @@ hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
 -- and reads the same ~/.config/qt6ct/qt6ct.conf colour scheme.
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 
--- NVIDIA Specific
+-- NVIDIA only: install.sh uncomments these when a 10de display device exists.
+-- AMD (radeonsi) and Intel (iris/iHD) are mesa and need no env vars.
 --hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")
 --hl.env("LIBVA_DRIVER_NAME", "nvidia")
 

@@ -6,7 +6,6 @@ TS="$(date +%Y%m%d-%H%M%S)"
 
 DRY_RUN=false
 DO_BACKUP=true
-NVIDIA_FLAG="auto"
 DO_DEPS=true
 DO_GITCONFIG=false
 DO_ASK=true
@@ -23,8 +22,6 @@ for arg in "$@"; do
   case "$arg" in
     --dry-run)        DRY_RUN=true ;;
     --no-backup)      DO_BACKUP=false ;;
-    --no-nvidia)      NVIDIA_FLAG="off" ;;
-    --nvidia)         NVIDIA_FLAG="on" ;;
     --skip-deps)      DO_DEPS=false ;;
     --with-gitconfig) DO_GITCONFIG=true ;;
     --openrgb-startup=*) OPENRGB_STARTUP_PROFILE="${arg#*=}" ;;
@@ -35,8 +32,6 @@ for arg in "$@"; do
       echo ""
       echo "  --dry-run         print actions without changing anything"
       echo "  --no-backup       overwrite existing files without backing them up"
-      echo "  --no-nvidia       skip NVIDIA env vars even if an NVIDIA GPU is detected"
-      echo "  --nvidia          uncomment NVIDIA env vars even on a non-NVIDIA machine"
       echo "  --skip-deps       don't check or install packages"
       echo "  --with-gitconfig  also deploy ~/.gitconfig"
       echo "  --openrgb-startup=NAME  apply OpenRGB profile NAME at session start (optional)"
@@ -79,26 +74,25 @@ if [ "$HOST" = "laptop" ]; then
   echo "    OpenRGB automation: disabled (laptop)"
 fi
 
+# GPU stack: NVIDIA needs nvidia-utils plus the two env vars (uncommented after
+# deploy); AMD and Intel are both mesa and only need packages. Only
+# display-class devices (0300/0302/0380) count, so an Intel chipset on an AMD
+# board is not mistaken for the GPU. Every device is scanned so a hybrid
+# iGPU + dGPU laptop gets both stacks.
+GPU_PKGS=()
+GPU_NAMES=()
 HAS_NVIDIA=false
-if lspci 2>/dev/null | grep -qi nvidia; then
-  HAS_NVIDIA=true
-fi
-
-case "$NVIDIA_FLAG" in
-  on)  DO_NVIDIA=true ;;
-  off) DO_NVIDIA=false ;;
-  auto)
-    if [ "$HAS_NVIDIA" = true ]; then
-      DO_NVIDIA=true
-    else
-      DO_NVIDIA=false
-    fi
-    ;;
-esac
-if [ "$DO_NVIDIA" = true ]; then
-  echo "    NVIDIA env vars: enabled"
+while read -r line; do
+  case "$line" in
+    *'[10de:'*) HAS_NVIDIA=true; GPU_PKGS+=(nvidia-utils);   GPU_NAMES+=("NVIDIA") ;;
+    *'[1002:'*) GPU_PKGS+=(vulkan-radeon libva-mesa-driver); GPU_NAMES+=("AMD") ;;
+    *'[8086:'*) GPU_PKGS+=(vulkan-intel intel-media-driver); GPU_NAMES+=("Intel") ;;
+  esac
+done < <(lspci -nn 2>/dev/null | grep -E '\[(0300|0302|0380)\]:' || true)
+if [ ${#GPU_NAMES[@]} -gt 0 ]; then
+  echo "    GPU: ${GPU_NAMES[*]}"
 else
-  echo "    NVIDIA env vars: skipped"
+  echo "    GPU: unknown"
 fi
 
 case "$HOST" in
@@ -143,8 +137,8 @@ if [ "$DO_DEPS" = true ]; then
   REQUIRED=(hyprland noctalia kitty hyprlauncher dolphin firefox easyeffects
             xorg-xrandr playerctl hyprpolkitagent zsh eza fastfetch git
             ddcutil qt6ct-kde hyprqt6engine-git network-manager-applet)
-  if [ "$DO_NVIDIA" = true ]; then
-    REQUIRED+=(nvidia-utils)
+  if [ ${#GPU_PKGS[@]} -gt 0 ]; then
+    REQUIRED+=("${GPU_PKGS[@]}")
   fi
   MISSING=()
   for pkg in "${REQUIRED[@]}"; do
@@ -371,7 +365,7 @@ for RENDER_ME in "$HOME/.config/hypr/hyprqt6engine.conf" "$HOME/.config/qt6ct/qt
 done
 
 ENV_FILE="$HOME/.config/hypr/modules/env.lua"
-if [ "$DO_NVIDIA" = true ] && [ -f "$ENV_FILE" ]; then
+if [ "$HAS_NVIDIA" = true ] && [ -f "$ENV_FILE" ]; then
   if [ "$DRY_RUN" = true ]; then
     echo "    [dry-run] uncomment NVIDIA env vars in $ENV_FILE"
   else
@@ -441,9 +435,6 @@ fi
 
 echo "==> Done"
 echo "    Log out and pick the Hyprland session to start."
-if [ "$DO_NVIDIA" = true ]; then
-  echo "    NVIDIA: log out and back in for the env vars to take effect."
-fi
 if [ "$DO_BACKUP" = true ]; then
   echo "    Previous files are available as .bak-$TS if anything looks wrong."
 fi
