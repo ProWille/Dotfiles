@@ -103,7 +103,7 @@ case "$HOST" in
     N_LB_CX="960.0";  N_LB_CY="898.0";  N_LB_W="720.0"
     ;;
   pc)
-    N_MAIN="DP-3"
+    N_MAIN="DP-1"
     N_CB_CX="1280.0"; N_CB_CY="630.0"
     N_CD_CX="1280.0"; N_CD_CY="800.0"
     N_LB_CX="1280.0"; N_LB_CY="1321.0"; N_LB_W="525.0"

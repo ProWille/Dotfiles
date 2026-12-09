@@ -54,7 +54,7 @@ end
 local PRESETS = {
     pc = {
         monitors = {
-            { output   = "DP-3",
+            { output   = "DP-1",
               mode     = "2560x1440@180",
               position = "0x0",
               scale    = "1",
@@ -76,20 +76,20 @@ local PRESETS = {
 
         -- persistent workspaces: 1-8 main, 9 second, 10 third
         workspaces = {
-            ["1"]  = "DP-3",
-            ["2"]  = "DP-3",
-            ["3"]  = "DP-3",
-            ["4"]  = "DP-3",
-            ["5"]  = "DP-3",
-            ["6"]  = "DP-3",
-            ["7"]  = "DP-3",
-            ["8"]  = "DP-3",
+            ["1"]  = "DP-1",
+            ["2"]  = "DP-1",
+            ["3"]  = "DP-1",
+            ["4"]  = "DP-1",
+            ["5"]  = "DP-1",
+            ["6"]  = "DP-1",
+            ["7"]  = "DP-1",
+            ["8"]  = "DP-1",
             ["9"]  = "DP-2",
             ["10"] = "HDMI-A-1",
         },
 
-        default_monitor = "DP-3",
-        xrandr_primary  = "DP-3",
+        default_monitor = "DP-1",
+        xrandr_primary  = "DP-1",
     },
 
     laptop = {

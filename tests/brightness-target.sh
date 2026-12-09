@@ -14,10 +14,10 @@
 # wrapper's.
 #
 # The fallback target is per host, read from ~/.config/machine (written by
-# install.sh; laptop -> eDP-1, pc -> DP-3) -- the same marker the deployed
+# install.sh; laptop -> eDP-1, pc -> DP-1) -- the same marker the deployed
 # wrapper resolves at runtime. The brightness oracle is hardware-dependent:
 #
-#   pc     DP-3   ddcutil on VCP 10. Display indexes renumber whenever a panel
+#   pc     DP-1   ddcutil on VCP 10. Display indexes renumber whenever a panel
 #                 drops off the I2C bus, so connector -> index is resolved fresh
 #                 each run. Only Hyprland connector NAMES are stable.
 #   laptop eDP-1  built-in panels expose no DDC/CI (ddcutil: "Laptop displays do
@@ -38,7 +38,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRIPT="${1:-$REPO_ROOT/scripts/brightness-target.sh}"
 case "$(cat "$HOME/.config/machine" 2>/dev/null)" in
   laptop) FALLBACK_NAME="eDP-1"; DDC_DEAD="DP-9" ;;
-  *)      FALLBACK_NAME="DP-3";  DDC_DEAD="HDMI-A-1" ;;
+  *)      FALLBACK_NAME="DP-1";  DDC_DEAD="HDMI-A-1" ;;
 esac
 
 pass=0; fail=0; skip=0

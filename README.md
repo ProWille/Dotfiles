@@ -373,7 +373,7 @@ Two presets ship out of the box:
 
 | Preset | Monitors | Workspaces |
 |--------|----------|------------|
-| **pc** | DP-3 (2560x1440@180), DP-2 (1920x1080@144), HDMI-A-1 (1920x1080@60) | 1–8 → DP-3, 9 → DP-2, 10 → HDMI-A-1 |
+| **pc** | DP-1 (2560x1440@180), DP-2 (1920x1080@144), HDMI-A-1 (1920x1080@60) | 1–8 → DP-1, 9 → DP-2, 10 → HDMI-A-1 |
 | **laptop** | eDP-1 (1920x1080@60), HDMI-A-1 (2560x1440@60) | 1–9 → eDP-1, 10 → HDMI-A-1 |
 
 To add your own machine:
@@ -463,7 +463,7 @@ the real `ddcutil` and `noctalia` binaries. Run it from anywhere:
 
 The DDC fallback target is per host: `scripts/brightness-target.sh` reads the
 machine marker `~/.config/machine` (written by `install.sh`; `laptop` →
-`eDP-1`, `pc` → `DP-3`), and the test derives the same value. The wrapper reads
+`eDP-1`, `pc` → `DP-1`), and the test derives the same value. The wrapper reads
 the focused output from `hyprctl activeworkspace`, so it needs no `jq`. To
 exercise the fallback, the test forces focus to an output the wrapper cannot
 drive: `HDMI-A-1` on the PC (its TV has no DDC/CI) and a nonexistent connector
